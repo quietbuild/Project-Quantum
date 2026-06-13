@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VRISHAB VARUN // QUANTUM SOUND & PHYSICS SANDBOX</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #020205;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+            /* Prevents double-tap zooming and scrolling while dragging on mobile */
+            touch-action: none; 
+        }
+
+        /* Glassmorphic Panel Design */
+        .glass-panel {
+            background: rgba(6, 7, 16, 0.82);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Vertical Instagram Link badge rotation (Desktop only) */
+        @media (min-width: 768px) {
+            .vertical-text {
+                writing-mode: vertical-rl;
+                text-orientation: mixed;
+            }
+        }
+
+        /* Custom slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.08);
+            height: 4px;
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.8);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+            background: #22d3ee;
+        }
+
+        .transition-all-custom {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="bg-black text-slate-100">
+
+    <!-- Screen Tap Audio Enabler Prompt -->
+    <div id="audio-hint" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-700 opacity-100 w-[90%] max-w-sm">
+        <div class="bg-cyan-500/10 border border-cyan-500/30 backdrop-blur-md px-4 py-2.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-widest text-cyan-400 font-['Orbitron'] shadow-lg flex items-center justify-center gap-2">
+            <span class="inline-block w-2 h-2 bg-cyan-400 rounded-full animate-ping"></span>
+            TAP SCREEN TO ENGAGE SYNTH AUDIO
+        </div>
+    </div>
+
+    <!-- Interactive Canvas -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- UI LAYER: Unified Branding & Copyright Card (Safe from overlapping, highly prominent) -->
+    <div class="fixed top-4 left-4 md:top-8 md:left-8 z-40 pointer-events-auto w-[280px] sm:w-[340px]">
+        <div class="glass-panel p-4 md:p-5 rounded-2xl border border-white/5 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h1 class="text-xl md:text-2xl font-black font-['Orbitron'] tracking-wider text-white">
+                    VRISHAB VARUN
+                </h1>
+                <!-- Dynamic FPS Indicator to showcase performance -->
+                <span id="fps-badge" class="text-[8px] bg-emerald-950/80 text-emerald-400 px-2 py-0.5 rounded font-mono border border-emerald-500/20">60 FPS</span>
+            </div>
+            
+            <p class="text-[9px] md:text-[10px] text-cyan-400 font-bold tracking-[0.2em] uppercase mt-1 flex items-center gap-1.5">
+                <span class="inline-block w-1.5 h-1.5 bg-cyan-400 rounded-full animate-pulse"></span>
+                Holographic Audio Sandbox
+            </p>
+            
+            <!-- Mobile Instagram Badge (Directly embedded in header for perfect mobile structure) -->
+            <div class="mt-3 md:hidden">
+                <a href="https://instagram.com/realvrishabvarun" target="_blank" 
+                   class="w-full py-1.5 bg-pink-500/10 border border-pink-500/30 hover:bg-pink-500/20 rounded-lg text-pink-400 font-['Orbitron'] font-bold tracking-wider text-[9px] flex items-center justify-center gap-2 transition-all">
+                    <span class="inline-block w-1.5 h-1.5 bg-pink-500 rounded-full"></span>
+                    FOLLOW @REALVRISHABVARUN
+                </a>
+            </div>
+            
+            <div class="mt-3 pt-3 border-t border-slate-800/60 flex flex-col gap-1 text-[9px] md:text-[10px] text-slate-400 tracking-wider">
+                <p class="uppercase font-semibold text-slate-300">
+                    Interact: Drag fingers or tap to trigger shockwaves
+                </p>
+                <p class="text-slate-500 font-mono">
+                    &copy; <span id="year">2026</span> Vrishab Varun. All rights reserved.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI LAYER: Desktop Vertical Instagram Badge (Hidden on mobile) -->
+    <div class="hidden md:block fixed right-6 top-1/2 -translate-y-1/2 z-50 pointer-events-auto">
+        <a href="https://instagram.com/realvrishabvarun" target="_blank" 
+           class="vertical-text glass-panel px-3 py-6 rounded-full text-slate-400 hover:text-cyan-400 font-['Orbitron'] font-bold tracking-[0.2em] text-[10px] transition-all duration-300 hover:drop-shadow-[0_0_12px_rgba(6,182,212,0.8)] border border-white/5 flex items-center justify-center gap-2 hover:border-cyan-500/40">
+            @realvrishabvarun
+        </a>
+    </div>
+
+    <!-- UI LAYER: Collapsible Interactive Control Panel (Bottom Right) -->
+    <div class="fixed bottom-4 right-4 md:bottom-8 md:right-8 z-40 pointer-events-auto transition-all-custom">
+        <div id="control-card" class="glass-panel rounded-2xl shadow-2xl border border-white/5 transition-all-custom w-[280px] sm:w-80 overflow-hidden">
+            
+            <!-- Collapsible Header -->
+            <button onclick="togglePanel()" class="w-full flex items-center justify-between p-4 md:p-5 font-bold focus:outline-none select-none hover:bg-white/[0.02] transition-all">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-black font-['Orbitron'] tracking-wider text-slate-300">SANDBOX PARAMS</span>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Attention Grabber Call to Action (Shows only when collapsed) -->
+                    <span id="panel-hint" class="text-[8px] sm:text-[9px] text-cyan-400 font-bold tracking-widest animate-pulse mr-1 border border-cyan-500/20 bg-cyan-500/10 px-1.5 py-0.5 rounded hidden">
+                        TAP TO CUSTOMIZE
+                    </span>
+                    
+                    <!-- Audio Toggle -->
+                    <button onclick="event.stopPropagation(); toggleAudio();" id="audio-toggle-btn" class="text-[8px] bg-red-950/80 border border-red-500/30 text-red-400 px-2.5 py-1 rounded-full font-bold font-['Orbitron'] tracking-wider transition-all hover:bg-red-500/20">
+                        AUDIO: OFF
+                    </button>
+                    <span id="panel-toggle-icon" class="text-xs text-slate-400 transition-transform duration-300">&#9662;</span>
+                </div>
+            </button>
+
+            <!-- Collapsible Body -->
+            <div id="control-panel-body" class="px-4 pb-5 md:px-5 md:pb-6 space-y-4 border-t border-slate-800/40 pt-4 transition-all duration-300">
+                
+                <!-- Presets -->
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-400 mb-1.5 tracking-wider uppercase">Universe Presets</label>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button onclick="loadPreset('galaxy')" class="px-1 py-1.5 rounded-lg text-[9px] font-bold border border-slate-800 bg-slate-900/30 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-400 transition-all duration-200">
+                            Galaxy
+                        </button>
+                        <button onclick="loadPreset('web')" class="px-1 py-1.5 rounded-lg text-[9px] font-bold border border-slate-800 bg-slate-900/30 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-400 transition-all duration-200">
+                            Constel.
+                        </button>
+                        <button onclick="loadPreset('storm')" class="px-1 py-1.5 rounded-lg text-[9px] font-bold border border-slate-800 bg-slate-900/30 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-400 transition-all duration-200">
+                            Chaos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interaction Mode -->
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-400 mb-1.5 tracking-wider uppercase">Field Mode</label>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button onclick="setMode('attract')" id="btn-attract" class="px-1 py-1.5 rounded-lg text-[9px] font-bold border border-cyan-500 bg-cyan-500/10 text-cyan-400 transition-all duration-200">
+                            Gravity
+                        </button>
+                        <button onclick="setMode('repel')" id="btn-repel" class="px-1 py-1.5 rounded-lg text-[9px] font-bold border border-slate-800 bg-slate-900/30 text-slate-400 hover:border-slate-700 transition-all duration-200">
+                            Repel
+                        </button>
+                        <button onclick="setMode('vortex')" id="btn-vortex" class="px-1 py-1.5 rounded-lg text-[9px] font-bold border border-slate-800 bg-slate-900/30 text-slate-400 hover:border-slate-700 transition-all duration-200">
+                            Vortex
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Color Palette -->
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-400 mb-1.5 tracking-wider uppercase">Color Spectrum</label>
+                    <select id="color-palette" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] text-cyan-300 font-semibold focus:outline-none focus:border-cyan-500 cursor-pointer">
+                        <option value="cyanMagenta">Vaporwave Cyan & Pink</option>
+                        <option value="plasmaGold">Solar Gold & Crimson</option>
+                        <option value="emeraldElectric">Cyberpunk Green & Violet</option>
+                        <option value="quantumWhite">Monochrome Matrix</option>
+                    </select>
+                </div>
+
+                <!-- Physics Sliders -->
+                <div class="space-y-3 pt-2 border-t border-slate-800/40">
+                    <div>
+                        <div class="flex justify-between text-[9px] font-bold text-slate-400 mb-1 uppercase">
+                            <span>Field Tension</span>
+                            <span id="friction-val" class="text-cyan-400 text-[9px]">Low Drag</span>
+                        </div>
+                        <input type="range" id="param-friction" min="0.88" max="0.99" step="0.01" value="0.96" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[9px] font-bold text-slate-400 mb-1 uppercase">
+                            <span>Gravity Range</span>
+                            <span id="radius-val" class="text-cyan-400 text-[9px]">180px</span>
+                        </div>
+                        <input type="range" id="param-radius" min="50" max="350" step="10" value="180" class="w-full">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PERFORMANCE-DRIVEN AUDIO-VISUAL PHYSICS ENGINE -->
+    <script>
+        // Set Year dynamically
+        document.getElementById('year').innerText = new Date().getFullYear();
+
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        let ripples = [];
+        let PARTICLE_COUNT = 1500;
+        let isPanelCollapsed = false;
+
+        // Performance Optimization Variables
+        let fps = 60;
+        let lastFrameTime = performance.now();
+        let frameCount = 0;
+        let lastFpsUpdate = performance.now();
+
+        let settings = {
+            mode: 'attract', // attract, repel, vortex
+            palette: 'cyanMagenta',
+            maxSpeed: 10,
+            radius: 180,
+            friction: 0.96,
+            drawPlexusLines: false,
+            trailDensity: 0.18 // Motion blur factor
+        };
+
+        // UI Panel Open/Minimize Controls
+        function togglePanel() {
+            const panelBody = document.getElementById('control-panel-body');
+            const icon = document.getElementById('panel-toggle-icon');
+            const hint = document.getElementById('panel-hint');
+            
+            isPanelCollapsed = !isPanelCollapsed;
+            if (isPanelCollapsed) {
+                panelBody.style.display = 'none';
+                icon.style.transform = 'rotate(-90deg)';
+                hint.classList.remove('hidden'); // Show "TAP TO CUSTOMIZE" when minimized
+            } else {
+                panelBody.style.display = 'block';
+                icon.style.transform = 'rotate(0deg)';
+                hint.classList.add('hidden'); // Hide hint when panel is open
+            }
+        }
+
+        // Auto-minimize panel initially on small screens to showcase clean presentation
+        if (window.innerWidth < 768) {
+            setTimeout(togglePanel, 800);
+        }
+
+        // --- Analogue Modeling Sound Engine (Web Audio API) ---
+        let audioCtx = null;
+        let soundOn = false;
+
+        function initAudio() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                soundOn = true;
+                const audioBtn = document.getElementById('audio-toggle-btn');
+                audioBtn.className = "text-[8px] bg-cyan-950 border border-cyan-500/30 text-cyan-400 px-2.5 py-1 rounded-full font-bold font-['Orbitron'] tracking-wider transition-all hover:bg-cyan-500/20";
+                audioBtn.innerText = "AUDIO: ON";
+                
+                // Dim down enabler reminder
+                document.getElementById('audio-hint').style.opacity = '0';
+            } catch (e) {
+                console.error("Audio Engine setup failed:", e);
+            }
+        }
+
+        function toggleAudio() {
+            if (!audioCtx) {
+                initAudio();
+                return;
+            }
+            soundOn = !soundOn;
+            const audioBtn = document.getElementById('audio-toggle-btn');
+            if (soundOn) {
+                audioBtn.className = "text-[8px] bg-cyan-950 border border-cyan-500/30 text-cyan-400 px-2.5 py-1 rounded-full font-bold font-['Orbitron'] tracking-wider transition-all hover:bg-cyan-500/20";
+                audioBtn.innerText = "AUDIO: ON";
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } else {
+                audioBtn.className = "text-[8px] bg-red-950/80 border border-red-500/30 text-red-400 px-2.5 py-1 rounded-full font-bold font-['Orbitron'] tracking-wider transition-all hover:bg-red-500/20";
+                audioBtn.innerText = "AUDIO: OFF";
+            }
+        }
+
+        // Synthesize analog sounding sci-fi sweeps
+        function playSynthNote(pitchMultiplier = 1, volume = 0.12) {
+            if (!audioCtx || !soundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Premium Minor Pentatonic scale (Dark, cosmic vibes)
+            const pentatonicScale = [110.00, 130.81, 146.83, 164.81, 196.00, 220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+            let index = Math.floor(Math.abs(pitchMultiplier) * pentatonicScale.length) % pentatonicScale.length;
+            let targetFrequency = pentatonicScale[index];
+
+            // Primary Warm Oscillator
+            let osc1 = audioCtx.createOscillator();
+            let osc2 = audioCtx.createOscillator();
+            
+            let gainNode = audioCtx.createGain();
+            let filter = audioCtx.createBiquadFilter();
+
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(targetFrequency, audioCtx.currentTime);
+
+            // Subtle sub-octave texture layer
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(targetFrequency * 0.5, audioCtx.currentTime);
+
+            // Filter sweeps for analog 'juice' warmth
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1200, audioCtx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 1.4);
+            filter.Q.setValueAtTime(4, audioCtx.currentTime);
+
+            // Envelope generators
+            gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            osc1.start();
+            osc2.start();
+            
+            osc1.stop(audioCtx.currentTime + 1.5);
+            osc2.stop(audioCtx.currentTime + 1.5);
+        }
+
+        // Mode Toggles
+        function setMode(mode) {
+            settings.mode = mode;
+            const buttons = {
+                attract: document.getElementById('btn-attract'),
+                repel: document.getElementById('btn-repel'),
+                vortex: document.getElementById('btn-vortex')
+            };
+
+            Object.keys(buttons).forEach(key => {
+                buttons[key].className = "px-1 py-1.5 rounded-lg text-[9px] font-bold border border-slate-800 bg-slate-900/30 text-slate-400 hover:border-slate-700 transition-all duration-200";
+            });
+
+            buttons[mode].className = "px-1 py-1.5 rounded-lg text-[9px] font-bold border border-cyan-500 bg-cyan-500/10 text-cyan-400 transition-all duration-200";
+            settings.drawPlexusLines = (mode === 'plexus');
+        }
+
+        // Live Parameter Inputs
+        document.getElementById('param-radius').addEventListener('input', (e) => {
+            settings.radius = parseInt(e.target.value);
+            document.getElementById('radius-val').innerText = e.target.value + 'px';
+        });
+
+        document.getElementById('param-friction').addEventListener('input', (e) => {
+            let frictionVal = parseFloat(e.target.value);
+            settings.friction = frictionVal;
+            let label = "Low Drag";
+            if (frictionVal < 0.92) label = "Extreme Drag";
+            else if (frictionVal < 0.95) label = "Fluid Drag";
+            else if (frictionVal > 0.98) label = "Vacuum Space";
+            document.getElementById('friction-val').innerText = label;
+        });
+
+        document.getElementById('color-palette').addEventListener('change', (e) => {
+            settings.palette = e.target.value;
+            particles.forEach(p => p.assignColor());
+        });
+
+        // Universe Presets Loader
+        function loadPreset(preset) {
+            initAudio(); // Initialize audio context instantly on interaction
+            if (preset === 'galaxy') {
+                setMode('attract');
+                settings.palette = 'cyanMagenta';
+                settings.friction = 0.97;
+                settings.radius = 280;
+                settings.trailDensity = 0.15;
+                document.getElementById('color-palette').value = 'cyanMagenta';
+                document.getElementById('param-friction').value = 0.97;
+                document.getElementById('param-radius').value = 280;
+                document.getElementById('radius-val').innerText = '280px';
+                document.getElementById('friction-val').innerText = 'Vacuum Space';
+            } else if (preset === 'web') {
+                setMode('attract');
+                settings.palette = 'emeraldElectric';
+                settings.friction = 0.90;
+                settings.radius = 140;
+                settings.trailDensity = 0.40;
+                document.getElementById('color-palette').value = 'emeraldElectric';
+                document.getElementById('param-friction').value = 0.90;
+                document.getElementById('param-radius').value = 140;
+                document.getElementById('radius-val').innerText = '140px';
+                document.getElementById('friction-val').innerText = 'Fluid Drag';
+            } else if (preset === 'storm') {
+                setMode('vortex');
+                settings.palette = 'plasmaGold';
+                settings.friction = 0.99;
+                settings.radius = 220;
+                settings.trailDensity = 0.08;
+                document.getElementById('color-palette').value = 'plasmaGold';
+                document.getElementById('param-friction').value = 0.99;
+                document.getElementById('param-radius').value = 220;
+                document.getElementById('radius-val').innerText = '220px';
+                document.getElementById('friction-val').innerText = 'Vacuum Space';
+            }
+            particles.forEach(p => p.assignColor());
+            playSynthNote(0.5, 0.22);
+        }
+
+        // Active State Vectors
+        let mouse = { x: -9999, y: -9999 };
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            
+            // Responsively size the pool on initial load
+            PARTICLE_COUNT = width < 768 ? 600 : 1500;
+            init();
+        }
+        window.addEventListener('resize', resize);
+
+        // Core Event Listeners (Web / Native Desktop)
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        // Touch event captures specifically mapped for fluid performance on phones
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                mouse.x = e.touches[0].clientX;
+                mouse.y = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        const resetTracking = () => { mouse.x = -9999; mouse.y = -9999; };
+        window.addEventListener('mouseleave', resetTracking);
+        window.addEventListener('touchend', resetTracking);
+
+        // Dynamic Clicks
+        window.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.glass-panel') || e.target.closest('#control-card')) return;
+            initAudio();
+            spawnShockwave(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('touchstart', (e) => {
+            if (e.target.closest('.glass-panel') || e.target.closest('#control-card')) return;
+            initAudio();
+            spawnShockwave(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        function spawnShockwave(x, y) {
+            ripples.push({
+                x: x,
+                y: y,
+                radius: 10,
+                maxRadius: window.innerWidth < 768 ? 180 : 300,
+                speed: window.innerWidth < 768 ? 6 : 9,
+                opacity: 1
+            });
+
+            // Play musical note based on screen space
+            let scaleRatio = x / width;
+            playSynthNote(scaleRatio, 0.18);
+        }
+
+        // Blueprint definitions
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.size = Math.random() * 1.5 + 0.8;
+                this.assignColor();
+            }
+
+            assignColor() {
+                if (settings.palette === 'cyanMagenta') {
+                    this.hue = Math.random() > 0.5 ? Math.random() * 30 + 175 : Math.random() * 30 + 310;
+                } else if (settings.palette === 'plasmaGold') {
+                    this.hue = Math.random() > 0.5 ? Math.random() * 25 + 30 : Math.random() * 20 + 355;
+                } else if (settings.palette === 'emeraldElectric') {
+                    this.hue = Math.random() > 0.5 ? Math.random() * 40 + 120 : Math.random() * 35 + 265;
+                } else {
+                    this.hue = 0; // Pure monochrome
+                }
+            }
+
+            update() {
+                this.vx *= settings.friction;
+                this.vy *= settings.friction;
+
+                // Ambient drift
+                this.vx += (Math.random() - 0.5) * 0.08;
+                this.vy += (Math.random() - 0.5) * 0.08;
+
+                // Mouse/Touch fields
+                if (mouse.x !== -9999) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < settings.radius) {
+                        let force = (settings.radius - dist) / settings.radius;
+                        let angle = Math.atan2(dy, dx);
+
+                        if (settings.mode === 'attract') {
+                            this.vx += Math.cos(angle) * force * 0.7;
+                            this.vy += Math.sin(angle) * force * 0.7;
+                        } else if (settings.mode === 'repel') {
+                            this.vx -= Math.cos(angle) * force * 1.0;
+                            this.vy -= Math.sin(angle) * force * 1.0;
+                        } else if (settings.mode === 'vortex') {
+                            let orbitAngle = angle + Math.PI / 2;
+                            this.vx += Math.cos(orbitAngle) * force * 0.9;
+                            this.vy += Math.sin(orbitAngle) * force * 0.9;
+                        }
+                    }
+                }
+
+                // Shockwave impacts
+                ripples.forEach(rip => {
+                    let rdx = this.x - rip.x;
+                    let rdy = this.y - rip.y;
+                    let rDist = Math.sqrt(rdx * rdx + rdy * rdy);
+                    
+                    if (Math.abs(rDist - rip.radius) < 20) {
+                        let force = (1 - (rDist / rip.maxRadius)) * 12;
+                        let angle = Math.atan2(rdy, rdx);
+                        this.vx += Math.cos(angle) * force;
+                        this.vy += Math.sin(angle) * force;
+                    }
+                });
+
+                // Hard clamp to prevent orbital escapes
+                let speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > settings.maxSpeed) {
+                    this.vx = (this.vx / speed) * settings.maxSpeed;
+                    this.vy = (this.vy / speed) * settings.maxSpeed;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Boundaries wrapping
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+            }
+
+            draw() {
+                let speed = Math.abs(this.vx) + Math.abs(this.vy);
+                let brightness = Math.min(speed * 8 + 45, 85);
+                
+                if (settings.palette === 'quantumWhite') {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${brightness / 100})`;
+                } else {
+                    ctx.fillStyle = `hsl(${this.hue}, 95%, ${brightness}%)`;
+                }
+                
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function init() {
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        // Draw active rings
+        function drawRipples() {
+            ripples.forEach((rip, index) => {
+                rip.radius += rip.speed;
+                rip.opacity = 1 - (rip.radius / rip.maxRadius);
+
+                ctx.strokeStyle = `rgba(6, 182, 212, ${rip.opacity * 0.4})`;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                if (rip.radius >= rip.maxRadius) {
+                    ripples.splice(index, 1);
+                }
+            });
+        }
+
+        // --- Core Render Loop & Performance Scaler ---
+        function animate() {
+            let now = performance.now();
+            frameCount++;
+
+            // Update FPS metrics every second
+            if (now - lastFpsUpdate >= 1000) {
+                fps = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+                const fpsBadge = document.getElementById('fps-badge');
+                fpsBadge.innerText = fps + " FPS";
+                
+                // Dynamic performance throttling to keep weak devices fluid!
+                if (fps < 45 && particles.length > 300) {
+                    particles.splice(0, 100); // Shave down particles on lag spikes
+                    fpsBadge.className = "text-[8px] bg-red-950/80 text-red-400 px-2 py-0.5 rounded font-mono border border-red-500/20";
+                } else if (fps >= 55 && particles.length < PARTICLE_COUNT) {
+                    // Safe recovery scale up
+                    particles.push(new Particle());
+                    fpsBadge.className = "text-[8px] bg-emerald-950/80 text-emerald-400 px-2 py-0.5 rounded font-mono border border-emerald-500/20";
+                }
+
+                frameCount = 0;
+                lastFpsUpdate = now;
+            }
+
+            // Motion trail overlay
+            ctx.fillStyle = `rgba(2, 2, 5, ${settings.trailDensity})`; 
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.globalCompositeOperation = 'screen';
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+            }
+
+            drawRipples();
+
+            ctx.globalCompositeOperation = 'source-over';
+            requestAnimationFrame(animate);
+        }
+
+        // Boot
+        resize();
+        animate();
+
+    </script>
+</body>
+</html> 
